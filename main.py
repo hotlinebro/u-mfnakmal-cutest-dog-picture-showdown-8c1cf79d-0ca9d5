@@ -42,6 +42,12 @@ def read_png_dimensions(data):
     if data[12:16] != b"IHDR":
         raise ValueError("not a whole PNG file (missing IHDR)")
     width, height = struct.unpack(">II", data[16:24])
+    # IHDR fields after the dimensions: bit depth (1) and colour type (1).
+    # Valid PNG colour types are 0, 2, 3, 4, 6; bit depth must be 1, 2, 4,
+    # 8 or 16. A file failing either is not a decodable whole PNG.
+    bit_depth, colour_type = data[24], data[25]
+    if bit_depth not in (1, 2, 4, 8, 16) or colour_type not in (0, 2, 3, 4, 6):
+        raise ValueError("not a whole PNG file (bad IHDR bit depth/colour type)")
     # A whole PNG ends with the IEND chunk: length 0, type IEND, CRC.
     if data[-12:] != b"\x00\x00\x00\x00IEND\xaeB`\x82":
         raise ValueError("not a whole PNG file (missing IEND trailer)")
